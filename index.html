@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>孕途同行 · 互动纪实游戏</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: #1a1a2e;
+    min-height: 100vh;
+    margin: 0;
+  }
+  #app {
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100dvh;
+    position: relative;
+  }
+
+  /* ===== 开始页 ===== */
+  #start-screen {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(160deg, #2d1b4e 0%, #1a3a5c 50%, #1a4a3a 100%);
+    padding: 40px 24px;
+    text-align: center;
+  }
+  .title-main {
+    font-size: 2.4rem;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+    text-shadow: 0 2px 20px rgba(255,200,100,0.3);
+  }
+  .title-sub {
+    font-size: 0.95rem;
+    color: rgba(255,255,255,0.6);
+    margin-bottom: 48px;
+  }
+  .perspective-card {
+    width: 100%;
+    max-width: 320px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 16px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    text-align: left;
+  }
+  .perspective-card:hover, .perspective-card:active {
+    background: rgba(255,255,255,0.15);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+  }
+  .card-icon { font-size: 2rem; margin-bottom: 10px; }
+  .card-title { font-size: 1.1rem; font-weight: 600; color: #fff; margin-bottom: 6px; }
+  .card-desc { font-size: 0.85rem; color: rgba(255,255,255,0.6); line-height: 1.6; }
+
+  /* ===== 游戏页 ===== */
+  #game-screen {
+    display: none;
+    flex-direction: column;
+  }
+
+  /* 顶部状态栏 */
+  .status-bar {
+    padding: 12px 16px;
+    background: rgba(0,0,0,0.4);
+    backdrop-filter: blur(10px);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .week-badge {
+    display: inline-block;
+    background: rgba(255,180,50,0.25);
+    color: #ffd080;
+    font-size: 0.75rem;
+    padding: 2px 10px;
+    border-radius: 20px;
+    margin-bottom: 8px;
+  }
+  .chapter-title {
+    font-size: 0.9rem;
+    color: rgba(255,255,255,0.8);
+    font-weight: 500;
+  }
+
+  /* 属性条 */
+  .stats-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .stat-item {
+    flex: 1;
+    background: rgba(255,255,255,0.07);
+    border-radius: 8px;
+    padding: 4px 6px;
+  }
+  .stat-label {
+    font-size: 0.62rem;
+    color: rgba(255,255,255,0.5);
+    margin-bottom: 3px;
+  }
+  .stat-bar-bg {
+    height: 4px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .stat-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+  .stat-value {
+    font-size: 0.62rem;
+    color: rgba(255,255,255,0.6);
+    text-align: right;
+    margin-top: 2px;
+  }
+
+  /* 场景区域 */
+  .scene-area {
+    padding: 16px 16px 8px;
+    overflow-y: auto;
+  }
+  .scene-bg {
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
+    transition: background 0.5s ease;
+  }
+  .scene-text {
+    font-size: 1rem;
+    line-height: 1.8;
+    color: #2d2d2d;
+    white-space: pre-wrap;
+  }
+
+  /* NPC对话框 */
+  .npc-bubble {
+    background: #fff;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    border-left: 4px solid #6c8ebf;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  .npc-name {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #6c8ebf;
+    margin-bottom: 6px;
+  }
+  .npc-text {
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: #444;
+  }
+
+  /* 选项区 */
+  .choices-area {
+    padding: 0 16px 20px;
+  }
+  .choice-btn {
+    width: 100%;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    text-align: left;
+    color: rgba(255,255,255,0.9);
+    font-size: 0.92rem;
+    line-height: 1.5;
+    transition: all 0.2s ease;
+    font-family: inherit;
+  }
+  .choice-btn:hover, .choice-btn:active {
+    background: rgba(255,255,255,0.15);
+    border-color: rgba(255,255,255,0.3);
+    transform: translateX(4px);
+  }
+  .choice-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* 选择后果展示层 */
+  #result-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 100;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+  }
+  #result-overlay.show {
+    display: flex;
+  }
+  .result-panel {
+    background: #fff;
+    border-radius: 20px 20px 0 0;
+    width: 100%;
+    max-width: 480px;
+    padding: 28px 24px 40px;
+    animation: slideUp 0.35s ease;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(100%); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .result-choice-echo {
+    font-size: 0.82rem;
+    color: #888;
+    margin-bottom: 10px;
+  }
+  .result-text {
+    font-size: 1rem;
+    line-height: 1.85;
+    color: #222;
+    margin-bottom: 20px;
+    white-space: pre-wrap;
+  }
+  .effect-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 20px;
+  }
+  .effect-tag {
+    font-size: 0.78rem;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+  .tag-pos { background: #e8f5e9; color: #2e7d32; }
+  .tag-neg { background: #fce4ec; color: #c62828; }
+  .tag-neu { background: #e3f2fd; color: #1565c0; }
+  .continue-btn {
+    width: 100%;
+    background: #2d1b4e;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+    font-family: inherit;
+  }
+  .continue-btn:hover { background: #3d2b6e; }
+
+  /* 属性变化动画 */
+  .stat-delta {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 1.2rem;
+    font-weight: 700;
+    pointer-events: none;
+    z-index: 200;
+    animation: floatUp 1.5s ease forwards;
+  }
+  @keyframes floatUp {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+    30% { opacity: 1; transform: translate(-50%, -60%) scale(1.1); }
+    100% { opacity: 0; transform: translate(-50%, -80%) scale(1); }
+  }
+
+  /* ===== 结局页 ===== */
+  #ending-screen {
+    display: none;
+    min-height: 100vh;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px;
+    text-align: center;
+  }
+  .ending-icon { font-size: 3.5rem; margin-bottom: 16px; }
+  .ending-title { font-size: 1.6rem; font-weight: 700; color: #fff; margin-bottom: 12px; }
+  .ending-scene {
+    background: rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 20px;
+    font-size: 0.95rem;
+    line-height: 1.8;
+    color: rgba(255,255,255,0.85);
+    text-align: left;
+    white-space: pre-wrap;
+  }
+  .ending-result-box {
+    background: rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    text-align: left;
+  }
+  .ending-result-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .ending-result-desc {
+    font-size: 0.88rem;
+    line-height: 1.75;
+    color: rgba(255,255,255,0.8);
+  }
+  .stats-summary {
+    width: 100%;
+    background: rgba(255,255,255,0.06);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 24px;
+  }
+  .stats-summary-title {
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.5);
+    margin-bottom: 12px;
+    text-align: left;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .stat-final-item {
+    background: rgba(255,255,255,0.06);
+    border-radius: 8px;
+    padding: 10px;
+    text-align: left;
+  }
+  .stat-final-label { font-size: 0.75rem; color: rgba(255,255,255,0.5); margin-bottom: 4px; }
+  .stat-final-val { font-size: 1.15rem; font-weight: 700; color: #fff; }
+  .restart-btn {
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 12px;
+    padding: 14px 32px;
+    font-size: 1rem;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+    margin-top: 8px;
+  }
+  .restart-btn:hover { background: rgba(255,255,255,0.25); }
+
+  /* 进度指示 */
+  .progress-dots {
+    display: flex;
+    gap: 5px;
+    justify-content: center;
+    padding: 8px 0;
+  }
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+  }
+  .dot.done { background: rgba(255,200,100,0.7); }
+  .dot.current { background: #ffd080; width: 18px; border-radius: 3px; }
+
+  /* 安全提示 */
+  .crisis-box {
+    background: #fff3e0;
+    border: 1px solid #ffb74d;
+    border-radius: 12px;
+    padding: 16px;
+    margin-top: 16px;
+    text-align: left;
+  }
+  .crisis-title { font-size: 0.82rem; font-weight: 600; color: #e65100; margin-bottom: 6px; }
+  .crisis-text { font-size: 0.82rem; line-height: 1.6; color: #5d4037; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== 开始页 ===== -->
+  <div id="start-screen">
+    <div class="title-main">孕途同行</div>
+    <div class="title-sub">一段关于生命诞生的互动纪实</div>
+
+    <div class="perspective-card" onclick="startGame('wife')">
+      <div class="card-icon">🤰</div>
+      <div class="card-title">孕妇视角</div>
+      <div class="card-desc">
+        以第一人称体验孕期所有生理变化与心理起伏，从发现怀孕到产后康复，每个选择都有真实的后果。
+      </div>
+    </div>
+
+    <div class="perspective-card" onclick="startGame('husband')">
+      <div class="card-icon">👨</div>
+      <div class="card-title">丈夫视角</div>
+      <div class="card-desc">
+        陪伴者的视角：面对孕期的无力感、产检的困惑、分娩的恐惧，以及最关键的——如何真正理解和帮助她。
+      </div>
+    </div>
+
+    <div style="font-size:0.75rem; color:rgba(255,255,255,0.3); margin-top:24px; max-width:320px; line-height:1.6;">
+      本游戏内容基于医学事实，包含分娩场景与心理健康议题。<br>适合孕产期家庭、医学生及助产专业学生。
+    </div>
+  </div>
+
+  <!-- ===== 游戏页 ===== -->
+  <div id="game-screen" style="display:none; flex-direction:column; min-height:100vh;">
+
+    <!-- 顶部状态栏 -->
+    <div class="status-bar">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <span class="week-badge" id="week-display">孕4周</span>
+        <span style="font-size:0.75rem; color:rgba(255,255,255,0.4);" id="chapter-display">第一章</span>
+      </div>
+      <div class="stats-row" id="stats-row">
+        <!-- 由JS填入 -->
+      </div>
+      <div class="progress-dots" id="progress-dots"></div>
+    </div>
+
+    <!-- 场景区 -->
+    <div class="scene-area" id="scene-area">
+      <div class="scene-bg" id="scene-bg">
+        <p class="scene-text" id="scene-text"></p>
+      </div>
+      <div class="npc-bubble" id="npc-bubble" style="display:none;">
+        <div class="npc-name" id="npc-name"></div>
+        <div class="npc-text" id="npc-text"></div>
+      </div>
+    </div>
+
+    <!-- 选项区 -->
+    <div class="choices-area" id="choices-area">
+      <!-- 由JS填入 -->
+    </div>
+
+  </div>
+
+  <!-- ===== 结局页 ===== -->
+  <div id="ending-screen">
+    <!-- 由JS填入 -->
+  </div>
+
+  <!-- ===== 选择后果浮层 ===== -->
+  <div id="result-overlay">
+    <div class="result-panel">
+      <div class="result-choice-echo" id="result-choice-echo"></div>
+      <div class="result-text" id="result-text"></div>
+      <div class="effect-tags" id="effect-tags"></div>
+      <button class="continue-btn" id="continue-btn">
+        继续 →
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<script src="game-data.js"></script>
+<script>
+// ===== 游戏状态 =====
+let perspective = null;
+let currentSceneId = null;
+let pendingNextId = null;
+let sceneHistory = [];
+
+let stats = {};
+
+const STAT_CONFIG_WIFE = [
+  { key: 'stress',       label: '压力',   color: '#ef5350', max: 100 },
+  { key: 'relationship', label: '关系',   color: '#42a5f5', max: 100 },
+  { key: 'knowledge',    label: '知识',   color: '#66bb6a', max: 100 },
+  { key: 'energy',       label: '体力',   color: '#ffa726', max: 100 },
+];
+
+const STAT_CONFIG_HUSBAND = [
+  { key: 'understanding', label: '理解',  color: '#7e57c2', max: 100 },
+  { key: 'action',        label: '行动',  color: '#26a69a', max: 100 },
+  { key: 'relationship',  label: '关系',  color: '#42a5f5', max: 100 },
+];
+
+function initStats(p) {
+  if (p === 'wife') {
+    stats = { stress: 20, relationship: 60, knowledge: 10, energy: 80 };
+  } else {
+    stats = { understanding: 20, action: 30, relationship: 60 };
+  }
+}
+
+function getStatConfig() {
+  return perspective === 'wife' ? STAT_CONFIG_WIFE : STAT_CONFIG_HUSBAND;
+}
+
+function clamp(v) { return Math.max(0, Math.min(100, v)); }
+
+// ===== 属性名映射（用于显示） =====
+const STAT_NAMES = {
+  stress: '压力',
+  relationship: '关系',
+  knowledge: '知识',
+  energy: '体力',
+  understanding: '理解',
+  action: '行动',
+};
+
+// ===== 开始游戏 =====
+function startGame(p) {
+  perspective = p;
+  initStats(p);
+  sceneHistory = [];
+  document.getElementById('start-screen').style.display = 'none';
+
+  const gameScreen = document.getElementById('game-screen');
+  gameScreen.style.display = 'flex';
+
+  const firstScene = p === 'wife' ? 'w_discover' : 'h_discover';
+  renderScene(firstScene);
+}
+
+// ===== 渲染场景 =====
+function renderScene(sceneId) {
+  currentSceneId = sceneId;
+  const data = GAME_DATA[perspective][sceneId];
+  if (!data) return;
+
+  sceneHistory.push(sceneId);
+
+  // 更新周数/章节
+  document.getElementById('week-display').textContent = data.week || '';
+  document.getElementById('chapter-display').textContent = data.chapter || '';
+
+  // 背景色
+  const sceneBg = document.getElementById('scene-bg');
+  sceneBg.style.background = data.bg || '#fff';
+
+  // 场景文字
+  document.getElementById('scene-text').textContent = data.scene;
+
+  // NPC
+  const npcBubble = document.getElementById('npc-bubble');
+  if (data.npc) {
+    npcBubble.style.display = 'block';
+    document.getElementById('npc-name').textContent = data.npc.name;
+    document.getElementById('npc-text').textContent = data.npc.text;
+  } else {
+    npcBubble.style.display = 'none';
+  }
+
+  // 属性栏
+  renderStats();
+
+  // 进度点
+  renderProgress();
+
+  // 选项
+  renderChoices(data);
+
+  // 滚动到顶部
+  document.getElementById('scene-area').scrollTop = 0;
+  window.scrollTo(0, 0);
+}
+
+// ===== 渲染属性栏 =====
+function renderStats() {
+  const row = document.getElementById('stats-row');
+  const config = getStatConfig();
+  row.innerHTML = config.map(c => {
+    const val = clamp(stats[c.key] || 0);
+    return `
+      <div class="stat-item">
+        <div class="stat-label">${c.label}</div>
+        <div class="stat-bar-bg">
+          <div class="stat-bar-fill" style="width:${val}%; background:${c.color};"></div>
+        </div>
+        <div class="stat-value">${val}</div>
+      </div>`;
+  }).join('');
+}
+
+// ===== 渲染进度点 =====
+function renderProgress() {
+  const scenes = Object.keys(GAME_DATA[perspective]);
+  const total = scenes.length;
+  const current = sceneHistory.length - 1;
+  const dots = document.getElementById('progress-dots');
+  const displayCount = Math.min(total, 20);
+  dots.innerHTML = Array.from({ length: displayCount }, (_, i) => {
+    const idx = Math.round(i * total / displayCount);
+    const cls = i < current ? 'dot done' : (i === current ? 'dot current' : 'dot');
+    return `<div class="${cls}"></div>`;
+  }).join('');
+}
+
+// ===== 渲染选项 =====
+function renderChoices(data) {
+  const area = document.getElementById('choices-area');
+
+  // 结局场景
+  if (data.isEnding) {
+    showEnding(data);
+    return;
+  }
+
+  if (!data.choices) return;
+
+  area.innerHTML = data.choices.map((c, i) =>
+    `<button class="choice-btn" onclick="selectChoice(${i})">${c.text}</button>`
+  ).join('');
+}
+
+// ===== 选择处理 =====
+function selectChoice(idx) {
+  const data = GAME_DATA[perspective][currentSceneId];
+  const choice = data.choices[idx];
+  if (!choice) return;
+
+  // 禁用所有按钮
+  document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+
+  pendingNextId = choice.next;
+
+  // 应用属性变化
+  if (choice.effects) {
+    Object.entries(choice.effects).forEach(([k, v]) => {
+      if (stats.hasOwnProperty(k)) {
+        stats[k] = clamp(stats[k] + v);
+      }
+    });
+  }
+
+  // 显示后果浮层
+  showResult(choice);
+}
+
+// ===== 显示后果 =====
+function showResult(choice) {
+  document.getElementById('result-choice-echo').textContent = `你选择了：${choice.text}`;
+  document.getElementById('result-text').textContent = choice.result;
+
+  // 效果标签
+  const tags = document.getElementById('effect-tags');
+  tags.innerHTML = '';
+  if (choice.effects) {
+    Object.entries(choice.effects).forEach(([k, v]) => {
+      if (v === 0) return;
+      const name = STAT_NAMES[k] || k;
+      const cls = v > 0 ? 'effect-tag tag-pos' : 'effect-tag tag-neg';
+      const sign = v > 0 ? `+${v}` : `${v}`;
+      tags.innerHTML += `<span class="${cls}">${name} ${sign}</span>`;
+    });
+    if (tags.innerHTML === '') {
+      tags.innerHTML = '<span class="effect-tag tag-neu">无属性变化</span>';
+    }
+  }
+
+  const overlay = document.getElementById('result-overlay');
+  overlay.classList.add('show');
+
+  // 更新属性栏（数字已变，视觉更新）
+  renderStats();
+
+  // 2.5秒后自动进入下一场景
+  clearTimeout(window._autoAdvanceTimer);
+  const continueBtn = document.getElementById('continue-btn');
+  let countdown = 3;
+  continueBtn.textContent = `${countdown}秒后继续 →`;
+  const timer = setInterval(() => {
+    countdown--;
+    if (countdown > 0) {
+      continueBtn.textContent = `${countdown}秒后继续 →`;
+    } else {
+      clearInterval(timer);
+    }
+  }, 1000);
+  window._autoAdvanceTimer = setTimeout(() => {
+    proceedToNext();
+  }, 2500);
+}
+
+// ===== 继续到下一场景 =====
+function proceedToNext() {
+  clearTimeout(window._autoAdvanceTimer);
+  const overlay = document.getElementById('result-overlay');
+  if (!overlay) return;
+  overlay.classList.remove('show');
+  if (pendingNextId) {
+    const nextId = pendingNextId;
+    pendingNextId = null;
+    setTimeout(() => {
+      renderScene(nextId);
+    }, 300);
+  }
+}
+
+// 绑定继续按钮事件（脚本在 body 底部，元素已就绪）
+document.getElementById('continue-btn').addEventListener('click', proceedToNext);
+
+// 调试：点击后打印 pendingNextId
+document.getElementById('continue-btn').addEventListener('click', () => {
+  console.log('[DEBUG] pendingNextId:', pendingNextId);
+});
+
+// ===== 显示结局 =====
+function showEnding(data) {
+  document.getElementById('choices-area').innerHTML = '';
+
+  const gameScreen = document.getElementById('game-screen');
+  gameScreen.style.display = 'none';
+
+  const endingScreen = document.getElementById('ending-screen');
+  endingScreen.style.display = 'flex';
+  endingScreen.style.flexDirection = 'column';
+
+  let ending;
+  if (data.endingType === 'dark') {
+    ending = { title: data.chapter, desc: null, color: '#9e9e9e' };
+    endingScreen.style.background = 'linear-gradient(160deg, #2a2a2a 0%, #1a1a1a 100%)';
+  } else {
+    ending = evaluateEnding(perspective, stats);
+    endingScreen.style.background = `linear-gradient(160deg, #1a2a3a 0%, #2a1a3a 100%)`;
+  }
+
+  const config = getStatConfig();
+  const statsGrid = config.map(c => {
+    const val = clamp(stats[c.key] || 0);
+    return `<div class="stat-final-item">
+      <div class="stat-final-label">${c.label}</div>
+      <div class="stat-final-val" style="color:${c.color}">${val}</div>
+    </div>`;
+  }).join('');
+
+  const isCrisis = data.endingType === 'dark';
+
+  endingScreen.innerHTML = `
+    <div style="width:100%; max-width:420px; margin:0 auto; padding: 40px 20px;">
+      <div class="ending-icon">${perspective === 'wife' ? '🌸' : '🌿'}</div>
+      <div class="ending-title">${data.chapter}</div>
+
+      <div class="ending-scene">${data.scene}</div>
+
+      ${!isCrisis ? `
+      <div class="ending-result-box">
+        <div class="ending-result-title" style="color:${ending.color}">${ending.title}</div>
+        <div class="ending-result-desc">${ending.desc}</div>
+      </div>
+
+      <div class="stats-summary">
+        <div class="stats-summary-title">旅程数据</div>
+        <div class="stats-grid">${statsGrid}</div>
+      </div>
+      ` : `
+      <div class="crisis-box">
+        <div class="crisis-title">⚠️ 心理援助</div>
+        <div class="crisis-text">
+          如果你或身边的人正在经历产后抑郁或类似困境，请主动寻求帮助：<br><br>
+          <strong>全国心理援助热线</strong>：400-161-9995<br>
+          <strong>北京心理危机干预中心</strong>：010-82951332<br>
+          <strong>24小时危机干预</strong>：400-821-1215
+        </div>
+      </div>
+      `}
+
+      <button class="restart-btn" onclick="location.reload()">重新开始</button>
+      ${!isCrisis ? `<button class="restart-btn" style="margin-top:10px;" onclick="switchPerspective()">换个视角再玩</button>` : ''}
+    </div>
+  `;
+}
+
+function switchPerspective() {
+  const other = perspective === 'wife' ? 'husband' : 'wife';
+  startGameWithPerspective(other);
+}
+
+function startGameWithPerspective(p) {
+  document.getElementById('ending-screen').style.display = 'none';
+  document.getElementById('ending-screen').innerHTML = '';
+  perspective = p;
+  initStats(p);
+  sceneHistory = [];
+
+  const gameScreen = document.getElementById('game-screen');
+  gameScreen.style.display = 'flex';
+
+  const firstScene = p === 'wife' ? 'w_discover' : 'h_discover';
+  renderScene(firstScene);
+}
+</script>
+</body>
+</html>
